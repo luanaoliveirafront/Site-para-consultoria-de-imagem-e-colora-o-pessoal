@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Luana Oliveira | Engenharia da Estética</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@100;300;400&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.19/bundled/lenis.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            cream: '#FDFBF7',
+                            coffee: '#1E1813',
+                            terracotta: '#A85A3F',
+                            gold: '#D4AF37',
+                            sand: '#E6DCC3',
+                            moss: '#3A4B31'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base & Reset */
+        body, html {
+            margin: 0; padding: 0;
+            background-color: var(--brand-coffee);
+            color: var(--brand-cream);
+            cursor: none;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Lenis Smooth Scroll */
+        html.lenis { height: auto; }
+        .lenis.lenis-smooth { scroll-behavior: auto; }
+        .lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+        .lenis.lenis-stopped { overflow: hidden; }
+
+        /* Noise Overlay */
+        .noise {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none; z-index: 9999; opacity: 0.04;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Custom Cursor Aprimorado */
+        .cursor-dot {
+            position: fixed; top: 0; left: 0;
+            width: 8px; height: 8px;
+            background-color: var(--brand-gold);
+            border-radius: 50%;
+            pointer-events: none; z-index: 10000;
+            transform: translate(-50%, -50%);
+            transition: width 0.4s cubic-bezier(0.19, 1, 0.22, 1), 
+                        height 0.4s cubic-bezier(0.19, 1, 0.22, 1), 
+                        background-color 0.4s, border-radius 0.4s;
+            display: flex; justify-content: center; align-items: center;
+        }
+        
+        .cursor-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--brand-coffee);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            letter-spacing: 0.1em;
+        }
+
+        .cursor-outline {
+            position: fixed; top: 0; left: 0;
+            width: 40px; height: 40px;
+            border: 1px solid rgba(230, 220, 195, 0.5);
+            border-radius: 50%;
+            pointer-events: none; z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.4s ease, height 0.4s ease, opacity 0.4s ease;
+        }
+
+        /* Efeitos Hover */
+        body.cursor-hover .cursor-dot { 
+            width: 45px; height: 45px; 
+            background-color: var(--brand-cream); 
+            mix-blend-mode: difference; 
+        }
+        body.cursor-hover .cursor-outline { opacity: 0; }
+
+        body.cursor-hover-img .cursor-dot {
+            width: 90px; height: 90px;
+            background-color: var(--brand-sand);
+            border-radius: 100px;
+            mix-blend-mode: normal;
+        }
+        body.cursor-hover-img .cursor-text { opacity: 1; }
+        body.cursor-hover-img .cursor-outline {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(1.5);
+        }
+
+        /* Preloader */
+        .preloader {
+            position: fixed; inset: 0;
+            background-color: var(--brand-coffee);
+            z-index: 100000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .loader-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px; color: var(--brand-gold);
+            text-align: center; overflow: hidden;
+        }
+        .loader-bar {
+            width: 0%; height: 1px;
+            background-color: var(--brand-gold);
+            margin: 20px auto; max-width: 200px;
+        }
+
+        /* Marquee */
+        .marquee-container {
+            width: 100vw; overflow: hidden; white-space: nowrap;
+            border-top: 1px solid rgba(230, 220, 195, 0.1);
+            border-bottom: 1px solid rgba(230, 220, 195, 0.1);
+            padding: 20px 0;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: marquee 20s linear infinite;
+        }
+        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        /* Imagens Parallax */
+        .img-reveal-container { overflow: hidden; position: relative; }
+        .img-parallax {
+            width: 100%; height: 130%; object-fit: cover;
+            transform: translateY(-15%);
+            filter: grayscale(30%) sepia(20%) contrast(110%);
+            transition: filter 0.6s ease;
+        }
+        .img-reveal-container:hover .img-parallax {
+            filter: grayscale(0%) sepia(0%) contrast(100%);
+        }
+
+        /* Botão Magnético */
+        .magnetic-btn {
+            display: inline-block; padding: 20px 40px;
+            border: 1px solid var(--brand-sand); border-radius: 100px;
+            font-family: 'Inter', sans-serif; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;
+            position: relative; overflow: hidden; transition: color 0.3s, border-color 0.3s;
+        }
+        .magnetic-btn::after {
+            content: ''; position: absolute; bottom: -50%; left: -50%; width: 200%; height: 200%;
+            background-color: var(--brand-cream); border-radius: 50%;
+            transform: scale(0); transition: transform 0.6s cubic-bezier(0.19, 1, 0.22, 1); z-index: -1;
+        }
+        .magnetic-btn:hover { color: var(--brand-coffee); border-color: var(--brand-cream); }
+        .magnetic-btn:hover::after { transform: scale(1); }
+
+        .line-wrapper { overflow: hidden; display: block; }
+        .line-content { display: block; transform: translateY(100%); }
+    </style>
+</head>
+<body class="bg-[#1E1813]">
+
+    <div class="noise"></div>
+
+    <div class="cursor-outline" id="cursor-outline"></div>
+    <div class="cursor-dot" id="cursor-dot">
+        <span class="cursor-text" id="cursor-text"></span>
+    </div>
+
+    <div class="preloader" id="preloader">
+        <div class="loader-text" id="loader-percent">000</div>
+        <div class="loader-bar w-48" id="loader-bar"></div>
+        <div class="font-serif text-brand-sand text-sm tracking-[0.3em] uppercase mt-4 opacity-50 text-center">Inicializando Sistema</div>
+    </div>
+
+    <nav class="fixed w-full top-0 z-50 px-8 py-6 flex justify-between items-center mix-blend-difference">
+        <div class="font-serif text-xl tracking-widest text-brand-cream hover-target">
+            LUANA OLIVEIRA
+        </div>
+        <div class="font-mono text-[10px] tracking-widest uppercase text-brand-gold hover-target cursor-pointer">
+            [ Agendar Diagnóstico ]
+        </div>
+    </nav>
+
+    <section class="h-screen w-full flex flex-col justify-center items-center relative px-6">
+        <div class="absolute inset-0 z-0 opacity-20">
+            <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                <defs><pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse">
+                    <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#D4AF37" stroke-width="0.5" opacity="0.3"/>
+                </pattern></defs>
+                <rect width="100%" height="100%" fill="url(#grid)" />
+            </svg>
+        </div>
+
+        <div class="z-10 text-center flex flex-col items-center">
+            <span class="font-mono text-[10px] tracking-[0.3em] text-brand-terracotta uppercase mb-8 border border-brand-terracotta/30 px-4 py-1 rounded-full reveal-hero">
+                Consultoria de Imagem High-End
+            </span>
+            <h1 class="font-serif text-6xl md:text-8xl lg:text-[9rem] leading-[0.9] text-brand-cream reveal-hero">
+                A ESTÉTICA <br>
+                <span class="italic text-brand-moss pl-12 md:pl-24">É EXATA.</span>
+            </h1>
+            <p class="mt-12 font-sans font-light text-brand-sand/70 max-w-lg text-sm md:text-base leading-relaxed reveal-hero text-center">
+                A intuição é falha. A imagem de alto impacto é construída através da engenharia facial, colorimetria avançada e metodologias educacionais estruturadas.
+            </p>
+        </div>
+    </section>
+
+    <div class="marquee-container bg-brand-moss text-brand-cream font-serif text-3xl md:text-5xl italic opacity-90">
+        <div class="marquee-content hover-target">
+            COLORIMETRIA CIENTÍFICA — VISAGISMO ESTRUTURAL — ENGENHARIA DA IMAGEM — DESIGN EDUCACIONAL — COLORIMETRIA CIENTÍFICA — VISAGISMO ESTRUTURAL — ENGENHARIA DA IMAGEM —
+        </div>
+    </div>
+
+    <section class="py-32 md:py-48 px-6 lg:px-24">
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-16">
+            <div class="lg:col-span-4 font-mono text-xs tracking-widest text-brand-gold uppercase">
+                [ 01. A Especialista ]
+            </div>
+            <div class="lg:col-span-8">
+                <h2 class="font-serif text-3xl md:text-5xl leading-tight text-brand-cream mb-12 text-reveal">
+                    Não entregamos dossiês estéticos. Desenvolvemos um processo formativo que transfere autonomia técnica.
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-12 font-sans font-light text-brand-sand/80 text-sm leading-loose">
+                    <p class="text-reveal">
+                        O alinhamento visual exige rigor. Com formação acadêmica em <strong>Design Educacional pela Universidade Federal de São Paulo (UNIFESP)</strong>, acadêmica de Engenharia de Software e pós-graduanda em Gestão Estratégica (MBA), o método aplicado foge do empirismo.
+                    </p>
+                    <p class="text-reveal">
+                        Com base na capital teórico, a estruturação de imagem possui escopo global. A fluência máxima (C2) em <strong>Inglês, Espanhol, Sueco, Alemão e Francês</strong> permite conduzir análises de adequação para líderes e executivos atuantes nos mais diversos mercados internacionais.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="relative bg-brand-cream text-brand-coffee py-32" id="services-pin">
+        <div class="max-w-7xl mx-auto px-6 mb-24 text-center">
+            <h2 class="font-serif text-5xl md:text-7xl">Serviços que ofereço</h2>
+            <div class="w-px h-24 bg-brand-coffee mx-auto mt-8"></div>
+        </div>
+
+        <div class="max-w-6xl mx-auto px-6 relative pb-32">
+            
+            <div class="service-card w-full min-h-[60vh] flex flex-col md:flex-row bg-[#FDFBF7] border border-brand-coffee sticky top-16 mb-12 shadow-2xl">
+                <div class="w-full md:w-1/2 p-12 md:p-20 flex flex-col justify-center">
+                    <span class="font-mono text-xs text-brand-terracotta tracking-widest uppercase mb-6">Módulo .01</span>
+                    <h3 class="font-serif text-4xl mb-6">Mapeamento Cromático Tonal</h3>
+                    <p class="font-sans font-light text-brand-coffee/80 leading-relaxed mb-8">
+                        A colorimetria não é baseada em preferências. Através da aplicação rigorosa do Método Tonal e do uso de tecidos para diagnóstico, analisa-se a física da luz refletida na pele. O mapeamento revela dimensões de temperatura, profundidade e contraste, oferecendo orientação assertiva para vestuário e coloração, respeitando a complexidade cromática individual.
+                    </p>
+                </div>
+                <div class="w-full md:w-1/2 img-reveal-container">
+                    <img src="Image/colorimetria.png" class="img-parallax" alt="Colorimetria">
+                </div>
+            </div>
+
+            <div class="service-card w-full min-h-[60vh] flex flex-col md:flex-row bg-brand-moss text-brand-cream border border-brand-moss sticky top-24 mb-12 shadow-2xl">
+                <div class="w-full md:w-1/2 p-12 md:p-20 flex flex-col justify-center order-2 md:order-1">
+                    <span class="font-mono text-xs text-brand-gold tracking-widest uppercase mb-6">Módulo .02</span>
+                    <h3 class="font-serif text-4xl mb-6">Geometria e Visagismo</h3>
+                    <p class="font-sans font-light text-brand-cream/80 leading-relaxed mb-8">
+                        Leitura algorítmica de traços corporais e faciais. Indicação de especificações estruturais para armações, ângulos de sobrancelha e arquitetura de corte capilar. Direcionamento analítico focado na otimização estética e valorização geométrica do cliente.
+                    </p>
+                </div>
+                <div class="w-full md:w-1/2 img-reveal-container order-1 md:order-2">
+                    <img src="Image/semi otica.png" class="img-parallax" alt="Visagismo">
+                </div>
+            </div>
+
+            <div class="service-card w-full min-h-[60vh] flex flex-col md:flex-row bg-[#1E1813] text-brand-cream border border-brand-sand sticky top-32 mb-12 shadow-2xl">
+                <div class="w-full md:w-1/2 p-12 md:p-20 flex flex-col justify-center">
+                    <span class="font-mono text-xs text-brand-sand tracking-widest uppercase mb-6">Módulo .03</span>
+                    <h3 class="font-serif text-4xl mb-6">Maquiagem Estrutural</h3>
+                    <p class="font-sans font-light text-brand-sand/80 leading-relaxed mb-8">
+                        Transferência educacional da técnica cosmética. Abandono do empirismo em favor da aplicação lógica da teoria das cores. Triagem do arsenal atual e ensino de volumetria, iluminação e sombreamento facial com foco em repasse de autonomia.
+                    </p>
+                </div>
+                <div class="w-full md:w-1/2 img-reveal-container">
+                    <img src="Image/make.png" class="img-parallax" alt="Maquiagem">
+                </div>
+            </div>
+
+            <div class="service-card w-full min-h-[60vh] flex flex-col md:flex-row bg-[#FDFBF7] text-brand-coffee border border-brand-coffee sticky top-40 mb-12 shadow-2xl">
+                <div class="w-full md:w-1/2 p-12 md:p-20 flex flex-col justify-center order-2 md:order-1">
+                    <span class="font-mono text-xs text-brand-terracotta tracking-widest uppercase mb-6">Módulo .04</span>
+                    <h3 class="font-serif text-4xl mb-6">Semiótica e Marca Pessoal</h3>
+                    <p class="font-sans font-light text-brand-coffee/80 leading-relaxed mb-8">
+                        Decodificação dos sete estilos universais e alinhamento de comunicação não verbal. O serviço estrutura a expressão vocal, a postura corporal e a estética visual para a construção de uma identidade sólida, transformando a imagem em um ativo estratégico de mercado.
+                    </p>
+                </div>
+                <div class="w-full md:w-1/2 img-reveal-container order-1 md:order-2">
+                    <img src="Image/executiva.png" class="img-parallax" alt="Marca Pessoal">
+                </div>
+            </div>
+
+            <div class="service-card w-full min-h-[60vh] flex flex-col md:flex-row bg-brand-moss text-brand-cream border border-brand-sand sticky top-48 shadow-2xl">
+                <div class="w-full md:w-1/2 p-12 md:p-20 flex flex-col justify-center">
+                    <span class="font-mono text-xs text-brand-gold tracking-widest uppercase mb-6">Módulo .05</span>
+                    <h3 class="font-serif text-4xl mb-6">Engenharia de Acervo</h3>
+                    <p class="font-sans font-light text-brand-cream/80 leading-relaxed mb-8">
+                        Aplicação de princípios de design para a estruturação de um acervo funcional. Contempla o planejamento executivo de compras (Personal Shopper) e a estruturação lógica de malas de viagem, maximizando a versatilidade matemática das peças e otimizando o fluxo de consumo.
+                    </p>
+                </div>
+                <div class="w-full md:w-1/2 img-reveal-container">
+                    <img src="Image/pers.png" class="img-parallax" alt="Curadoria de Acervo">
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <footer class="h-screen w-full flex flex-col items-center justify-center bg-brand-terracotta text-brand-cream relative overflow-hidden">
+        <div class="absolute inset-0 z-0 mix-blend-multiply opacity-40">
+            <img src="Image/perso.png" class="w-full h-full object-cover" alt="Background">
+        </div>
+        
+        <div class="relative z-10 flex flex-col items-center text-center px-6">
+            <h2 class="font-serif text-5xl md:text-8xl mb-12 hover-target">
+                Inicie o<br>Diagnóstico.
+            </h2>
+            
+            <a href="#" class="magnetic-btn hover-target" id="magnetic-btn">
+                <span class="relative z-10">Agende sua Sessão Diagnóstica</span>
+            </a>
+        </div>
+
+        <div class="absolute bottom-8 w-full px-8 flex justify-between font-mono text-[10px] uppercase tracking-widest opacity-60 z-10">
+            <span>© 2026 Luana Oliveira</span>
+            <span>Sistema Versionado</span>
+        </div>
+    </footer>
+
+    <script>
+        // Inicializar Lenis (Smooth Scroll)
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            direction: 'vertical',
+            gestureDirection: 'vertical',
+            smooth: true,
+            mouseMultiplier: 1,
+            smoothTouch: false,
+            touchMultiplier: 2,
+            infinite: false,
+        });
+
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+
+        gsap.ticker.add((time)=>{ lenis.raf(time * 1000) });
+        gsap.ticker.lagSmoothing(0, 0);
+
+        // Preloader Cinematográfico
+        const loaderPercent = document.getElementById('loader-percent');
+        const loaderBar = document.getElementById('loader-bar');
+        const preloader = document.getElementById('preloader');
+
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += Math.floor(Math.random() * 10) + 1;
+            if(progress >= 100) {
+                progress = 100;
+                clearInterval(interval);
+                
+                gsap.to(preloader, {
+                    yPercent: -100,
+                    duration: 1.5,
+                    ease: "power4.inOut",
+                    delay: 0.2,
+                    onComplete: initHeroAnimations
+                });
+            }
+            loaderPercent.innerText = progress.toString().padStart(3, '0') + '%';
+            loaderBar.style.width = (progress * 2) + 'px';
+        }, 50);
+
+        function initHeroAnimations() {
+            gsap.from(".reveal-hero", {
+                y: 50,
+                opacity: 0,
+                duration: 1.2,
+                stagger: 0.2,
+                ease: "power3.out"
+            });
+        }
+
+        // Custom Cursor Interativo e Analítico
+        const cursorDot = document.getElementById('cursor-dot');
+        const cursorOutline = document.getElementById('cursor-outline');
+        const cursorText = document.getElementById('cursor-text');
+        
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let dotX = mouseX; let dotY = mouseY;
+        let outlineX = mouseX; let outlineY = mouseY;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        function renderCursor() {
+            dotX += (mouseX - dotX) * 0.2;
+            dotY += (mouseY - dotY) * 0.2;
+            outlineX += (mouseX - outlineX) * 0.1;
+            outlineY += (mouseY - outlineY) * 0.1;
+
+            cursorDot.style.left = `${dotX}px`;
+            cursorDot.style.top = `${dotY}px`;
+            cursorOutline.style.left = `${outlineX}px`;
+            cursorOutline.style.top = `${outlineY}px`;
+            
+            requestAnimationFrame(renderCursor);
+        }
+        requestAnimationFrame(renderCursor);
+
+        // Interações Padrão
+        document.querySelectorAll('.hover-target, a, button').forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+        });
+
+        // Interações Analíticas (Imagens)
+        document.querySelectorAll('.img-reveal-container').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                document.body.classList.add('cursor-hover-img');
+                cursorText.innerText = 'ANALISAR';
+            });
+            el.addEventListener('mouseleave', () => {
+                document.body.classList.remove('cursor-hover-img');
+                cursorText.innerText = '';
+            });
+        });
+
+        // Botão Magnético (Footer)
+        const magneticBtn = document.getElementById('magnetic-btn');
+        magneticBtn.addEventListener('mousemove', (e) => {
+            const rect = magneticBtn.getBoundingClientRect();
+            const x = (e.clientX - rect.left - rect.width / 2) * 0.4;
+            const y = (e.clientY - rect.top - rect.height / 2) * 0.4;
+            
+            gsap.to(magneticBtn, { x: x, y: y, duration: 0.5, ease: "power2.out" });
+        });
+        magneticBtn.addEventListener('mouseleave', () => {
+            gsap.to(magneticBtn, { x: 0, y: 0, duration: 0.5, ease: "power2.out" });
+        });
+
+        // Text Reveal On Scroll
+        const revealElements = document.querySelectorAll('.text-reveal');
+        revealElements.forEach(el => {
+            const content = el.innerHTML;
+            el.innerHTML = `<span class="line-wrapper"><span class="line-content">${content}</span></span>`;
+            
+            gsap.to(el.querySelector('.line-content'), {
+                y: "0%",
+                ease: "power3.out",
+                duration: 1.2,
+                scrollTrigger: {
+                    trigger: el,
+                    start: "top 85%",
+                }
+            });
+        });
+
+        // Parallax nas Imagens
+        gsap.utils.toArray('.img-parallax').forEach(img => {
+            gsap.to(img, {
+                y: "15%",
+                ease: "none",
+                scrollTrigger: {
+                    trigger: img.parentElement,
+                    start: "top bottom",
+                    end: "bottom top",
+                    scrub: true
+                }
+            });
+        });
+
+    </script>
+</body>
+</html>
